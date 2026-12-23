@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoPulse AI — Live Market Lab</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#0d1524;--line:#24334a;--text:#e8eef8;--muted:#91a3bd;--green:#20d6a0;--red:#ff617b;--blue:#66aaff;--gold:#f7c65c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#15213b 0,#080d18 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:800;letter-spacing:.2px}.brand span{color:var(--blue)}.sub{color:var(--muted);font-size:12px}
+.wrap{max-width:1250px;margin:auto;padding:18px}.toolbar,.metrics,.grid{display:grid;gap:12px}.toolbar{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+select,button{background:#18253a;border:1px solid #30425c;color:var(--text);border-radius:9px;padding:11px 12px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--blue)}.panel{background:linear-gradient(160deg,#121d30,#0e1625);border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}.metric .label{color:var(--muted);font-size:12px}.metric .value{font-size:22px;font-weight:750;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}
+.grid{grid-template-columns:minmax(0,2.2fr) minmax(270px,1fr)}.charthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.charthead h2{margin:0;font-size:16px}.chartbox{height:420px;width:100%}
+.pill{display:inline-block;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:700;background:#253149;color:#c6d5eb}.signal{font-size:22px;font-weight:800;margin:8px 0}.signaltext{color:var(--muted);font-size:12px}.bar{height:8px;background:#26364d;border-radius:10px;overflow:hidden;margin:10px 0}.bar>div{height:100%;background:linear-gradient(90deg,var(--red),var(--gold),var(--green));width:50%}
+.rows{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #223047;gap:10px}.rows:last-child{border:0}.small{font-size:12px;color:var(--muted)}.paper-actions{display:flex;gap:8px;margin-top:12px}.paper-actions button{flex:1}.buy{border-color:#167e67;color:var(--green)}.sell{border-color:#963d54;color:var(--red)}
+.notice{margin-top:14px;border:1px solid #64522a;background:#2a2111;color:#e8d6a5;padding:12px;border-radius:10px;font-size:12px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}
+@media(max-width:800px){.toolbar{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.chartbox{height:340px}.metric .value{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">CryptoPulse <span>AI</span></div><div class="sub">Live chart • Market signals • Paper trading lab</div></div><div class="status"><i class="dot" id="dot"></i><span id="connection">Connecting to public market feed…</span></div></header>
+<div class="wrap">
+<div class="toolbar">
+<select id="coin"><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>XRPUSDT</option><option>BNBUSDT</option><option>ADAUSDT</option><option>DOGEUSDT</option><option>AVAXUSDT</option><option>LINKUSDT</option><option>TRXUSDT</option></select>
+<select id="interval"><option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m" selected>15 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option><option value="1d">1 day</option></select>
+<select id="ind"><option value="both">EMA 20 + EMA 50</option><option value="ema20">EMA 20 only</option><option value="ema50">EMA 50 only</option><option value="none">Hide EMA</option></select>
+<button id="reconnect">Reconnect feed</button>
+</div>
+<div class="metrics">
+<div class="panel metric"><div class="label">Live price</div><div class="value" id="price">—</div><div class="small" id="change">Waiting for feed</div></div>
+<div class="panel metric"><div class="label">RSI (14)</div><div class="value" id="rsi">—</div><div class="small">Momentum gauge</div></div>
+<div class="panel metric"><div class="label">EMA trend</div><div class="value" id="trend">—</div><div class="small">EMA 20 compared with EMA 50</div></div>
+<div class="panel metric"><div class="label">24h volume</div><div class="value" id="volume">—</div><div class="small">Quote volume</div></div>
+</div>
+<div class="grid">
+<section class="panel">
+<div class="charthead"><h2 id="charttitle">BTCUSDT · Candlesticks</h2><span class="pill">AUTO-UPDATING</span></div>
+<div id="chart" class="chartbox"></div>
+<div class="small">Candles and live price stream from Binance public market data. No account/API key required.</div>
+</section>
+<aside class="panel">
+<h2 style="margin:0 0 10px;font-size:16px">AI-style market analysis</h2>
+<span class="pill">Rule-based signal • educational</span>
+<div class="signal" id="signal">Collecting candles…</div><div class="signaltext" id="sigdesc">Waiting for enough chart data to calculate indicators.</div>
+<div class="bar"><div id="scorebar"></div></div>
+<div class="rows"><span>Signal score</span><b id="score">—</b></div>
+<div class="rows"><span>MACD momentum</span><b id="macd">—</b></div>
+<div class="rows"><span>Last candle</span><b id="lastcandle">—</b></div>
+<div class="rows"><span>Updated</span><b id="updated">—</b></div>
+<h2 style="font-size:16px;margin:18px 0 4px">Paper-trading wallet</h2>
+<div class="small">Virtual balance only — no real orders.</div>
+<div class="rows"><span>Virtual cash</span><b id="cash">₹10,000</b></div>
+<div class="rows"><span>Coin units held</span><b id="units">0</b></div>
+<div class="rows"><span>Unrealized P/L</span><b id="pnl">₹0</b></div>
+<div class="paper-actions"><button class="buy" id="paperbuy">Simulate entry</button><button class="sell" id="papersell">Simulate exit</button></div>
+<button id="reset" style="width:100%;margin-top:8px">Reset virtual wallet</button>
+</aside>
+</div>
+<div class="notice"><b>Important:</b> This dashboard is an educational market-analysis tool, not a reliable forecast or financial advice. Signals are based on simple technical rules and can be wrong. Paper trading only; it does not place real trades.</div>
+</div><footer>CryptoPulse AI · Public data feed · Keep learning, test strategies safely</footer>
+<script>
+const $=id=>document.getElementById(id);let chart,candleSeries,ema20Series,ema50Series,ws,klines=[],ticker={},cash=10000,units=0,entry=0,quoteVolume=0;
+function fmt(n){return Number(n).toLocaleString(undefined,{maximumFractionDigits:n>100?2:6})}
+function money(n){return '₹'+Number(n).toLocaleString(undefined,{maximumFractionDigits:2})}
+function setupChart(){if(chart)chart.remove();chart=LightweightCharts.createChart($('chart'),{layout:{background:{color:'#0e1625'},textColor:'#9fb1c9'},grid:{vertLines:{color:'#1b2940'},horzLines:{color:'#1b2940'}},rightPriceScale:{borderColor:'#30425c'},timeScale:{borderColor:'#30425c',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});candleSeries=chart.addCandlestickSeries({upColor:'#20d6a0',downColor:'#ff617b',borderUpColor:'#20d6a0',borderDownColor:'#ff617b',wickUpColor:'#20d6a0',wickDownColor:'#ff617b'});ema20Series=chart.addLineSeries({color:'#66aaff',lineWidth:2});ema50Series=chart.addLineSeries({color:'#f7c65c',lineWidth:2});new ResizeObserver(()=>chart.applyOptions({width:$('chart').clientWidth})).observe($('chart'))}
+function calcEMA(data,p){let out=[],k=2/(p+1),prev=data[0]?.close;data.forEach((d,i)=>{prev=i===0?d.close:d.close*k+prev*(1-k);out.push({time:d.time,value:prev})});return out}
+function calcRSI(data,p=14){if(data.length<p+1)return null;let gains=0,losses=0;for(let i=data.length-p;i<data.length;i++){let d=data[i].close-data[i-1].close;if(d>0)gains+=d;else losses-=d}let rs=(gains/p)/(losses/p||.000001);return 100-100/(1+rs)}
+function renderIndicators(){if(klines.length<2)return;let e20=calcEMA(klines,20),e50=calcEMA(klines,50);let mode=$('ind').value;ema20Series.setData(mode==='none'||mode==='ema50'?[]:e20);ema50Series.setData(mode==='none'||mode==='ema20'?[]:e50);let r=calcRSI(klines),a=e20.at(-1).value,b=e50.at(-1).value,score=0;score+=(a>b?1:-1);score+=(r>55?1:r<45?-1:0);let closes=klines.map(x=>x.close),ema12=calcEMA(klines,12).at(-1).value,ema26=calcEMA(klines,26).at(-1).value,macd=ema12-ema26;score+=(macd>0?1:-1);let label=score>=2?'Bullish momentum':score<=-2?'Bearish momentum':'Mixed / sideways';$('signal').textContent=label;$('signal').className='signal '+(score>=2?'positive':score<=-2?'negative':'');$('sigdesc').textContent=`Rule score combines EMA direction, RSI and MACD. RSI ${r?.toFixed(1)??'—'}; this describes momentum, not a future price guarantee.`;$('score').textContent=`${score>0?'+':''}${score} / 3`;$('scorebar').style.width=((score+3)/6*100)+'%';$('rsi').textContent=r?.toFixed(1)??'—';$('trend').textContent=a>b?'Bullish':'Bearish';$('trend').className='value '+(a>b?'positive':'negative');$('macd').textContent=macd>=0?'Positive':'Negative';$('macd').className=macd>=0?'positive':'negative';$('lastcandle').textContent=klines.at(-1).close>=klines.at(-1).open?'Green / up':'Red / down';$('updated').textContent=new Date().toLocaleTimeString();$('charttitle').textContent=$('coin').value+' · '+$('interval').value+' Candlesticks'}
+async function loadCandles(){let s=$('coin').value.toLowerCase(),i=$('interval').value;try{let r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${s.toUpperCase()}&interval=${i}&limit=300`);if(!r.ok)throw Error('Market data unavailable');let d=await r.json();klines=d.map(x=>({time:x[0]/1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));candleSeries.setData(klines);renderIndicators();chart.timeScale().fitContent();connectWS()}catch(e){$('connection').textContent='Feed error: '+e.message+' — try reconnect';$('dot').style.background='var(--red)'}}
+function connectWS(){if(ws)ws.close();let s=$('coin').value.toLowerCase(),i=$('interval').value;ws=new WebSocket(`wss://stream.binance.com:9443/stream?streams=${s}@kline_${i}/${s}@ticker`);ws.onopen=()=>{$('connection').textContent='Live feed connected';$('dot').style.background='var(--green)'};ws.onmessage=e=>{let d=JSON.parse(e.data).data;if(d.e==='kline'){let k=d.k,c={time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};if(klines.length&&klines.at(-1).time===c.time)klines[klines.length-1]=c;else klines.push(c);if(klines.length>300)klines.shift();candleSeries.update(c);renderIndicators()}else if(d.e==='24hrTicker'){ticker.price=+d.c;ticker.change=+d.P;quoteVolume=+d.q;$('price').textContent=fmt(ticker.price);$('change').textContent=(ticker.change>=0?'+':'')+ticker.change.toFixed(2)+'% (24h)';$('change').className='small '+(ticker.change>=0?'positive':'negative');$('volume').textContent=fmt(quoteVolume);updateWallet()}};ws.onerror=()=>{$('connection').textContent='Feed connection issue';$('dot').style.background='var(--red)'};ws.onclose=()=>{if($('connection').textContent==='Live feed connected')$('connection').textContent='Feed reconnecting…';setTimeout(()=>{if($('coin').value.toLowerCase()===s&&$('interval').value===i)connectWS()},4000)}}
+function updateWallet(){$('cash').textContent=money(cash);$('units').textContent=fmt(units);$('pnl').textContent=money(units*(ticker.price-entry));}
+$('paperbuy').onclick=()=>{if(!ticker.price)return;let amount=Math.min(cash,1000),u=amount/ticker.price;if(amount>0){entry=ticker.price;units+=u;cash-=amount;updateWallet();alert('Virtual entry simulated using ₹'+amount.toFixed(2)+' of paper balance.')}};$('papersell').onclick=()=>{if(!units||!ticker.price){alert('No virtual coin units held.');return}cash+=units*ticker.price;units=0;entry=0;updateWallet();alert('Virtual position closed. No real trade was placed.')};$('reset').onclick=()=>{cash=10000;units=0;entry=0;updateWallet()};$('coin').onchange=loadCandles;$('interval').onchange=loadCandles;$('ind').onchange=renderIndicators;$('reconnect').onclick=loadCandles;setupChart();loadCandles();
+</script></body></html>
